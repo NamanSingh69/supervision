@@ -1,0 +1,23 @@
+name: ci-branch
+on:
+  push:
+    branches: ['ci/**']
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          python-version: '3.12'
+      - run: uv sync --frozen --group dev --extra metrics --extra coco
+      - run: uv run pytest tests -q --maxfail=20
+      - run: uvx pre-commit run --files docs/changelog.md src/supervision/annotators/core.py src/supervision/dataset/utils.py tests/annotators/test_core.py tests/dataset/test_utils.py
+        if: matrix.os == 'ubuntu-latest'
